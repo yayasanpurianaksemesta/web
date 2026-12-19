@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { glob } from 'node:fs/promises';
 import { SITE_PAGES } from '../server/routes.ts';
 
 const wrangler = spawn(process.execPath, [
@@ -31,19 +32,43 @@ try {
   clearTimeout(timeout);
 
   let clientScript;
-  for (const { path, lang } of SITE_PAGES) {
+  let clientStylesheet;
+  for (const { path, lang, title } of SITE_PAGES) {
     const response = await fetch(origin + path);
     assert.equal(response.status, 200, path);
     const html = await response.text();
+    assert.doesNotMatch(html.trim(), /[\r\n]/, `Minified HTML for ${path}`);
     assert.ok(html.includes(`<html lang="${lang}"`), path);
+    assert.ok(html.includes(`<title>${title.replaceAll('&', '&amp;')}</title>`), path);
+    assert.match(html, /<meta name="description" content="[^"]+"/, path);
     clientScript ??= html.match(/<script[^>]*\bsrc="(\/assets\/[^"]+\.js)"/)?.[1];
+    clientStylesheet ??= html.match(/<link[^>]*\bhref="(\/assets\/[^"]+\.css)"/)?.[1];
   }
 
   assert.ok(clientScript, 'Vite script is referenced by the Worker HTML response');
   const script = await fetch(origin + clientScript);
   assert.equal(script.status, 200);
   assert.match(script.headers.get('content-type') ?? '', /javascript/);
-  await script.body?.cancel();
+  assert.doesNotMatch(await script.text(), /\/\/[#@]\s*sourceMappingURL=/);
+
+  assert.ok(clientStylesheet, 'Vite stylesheet is referenced by the Worker HTML response');
+  const stylesheet = await fetch(origin + clientStylesheet);
+  assert.equal(stylesheet.status, 200);
+  assert.match(stylesheet.headers.get('content-type') ?? '', /text\/css/);
+  assert.doesNotMatch((await stylesheet.text()).trim(), /[\r\n]/);
+
+  for await (const file of glob('**/*.map', { cwd: 'dist/client' })) {
+    assert.fail(`Build published a source map: ${file}`);
+  }
+
+  for await (const file of glob('**/*.svg', { cwd: 'public' })) {
+    const path = `/${file.replaceAll('\\', '/')}`;
+    const asset = await fetch(origin + path);
+    assert.equal(asset.status, 200, path);
+    const svg = await asset.text();
+    assert.match(svg, /<svg\b/, path);
+    assert.doesNotMatch(svg.trim(), /[\r\n]/, `Minified SVG for ${path}`);
+  }
 
   const health = await fetch(origin + '/api/health');
   assert.equal(health.status, 200);
@@ -59,6 +84,7 @@ try {
   const unknownPage = await fetch(origin + '/missing-page');
   assert.equal(unknownPage.status, 404);
   assert.match(unknownPage.headers.get('content-type') ?? '', /text\/html/);
+  assert.doesNotMatch((await unknownPage.text()).trim(), /[\r\n]/);
   assert.equal((await fetch(origin + '/assets/missing.js')).status, 404);
   const unknownApi = await fetch(origin + '/api/missing');
   assert.equal(unknownApi.status, 404);
