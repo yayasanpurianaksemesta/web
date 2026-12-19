@@ -1,35 +1,44 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { HomePage } from './pages/HomePage';
+import { AboutPage } from './pages/AboutPage';
+import { BigUmbrellaPage } from './pages/BigUmbrellaPage';
+import { OperationRescuePage } from './pages/OperationRescuePage';
+import { EvergreenHomePage } from './pages/EvergreenHomePage';
+import { SupportMotherPage } from './pages/SupportMotherPage';
+import { DonatePage } from './pages/DonatePage';
+import { RuSponsorshipPage } from './pages/RuSponsorshipPage';
+import { NotFoundPage } from './pages/NotFoundPage';
 
-function App() {
-  const [count, setCount] = useState(0)
-
+export function App() {
   return (
-    <>
-      <div>
-        <a href="https://vitejs.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
-  )
+    <BrowserRouter>
+      <Routes>
+        {/* English Pages (7) */}
+        <Route path="/" element={<HomePage lang="en" />} />
+        <Route path="/about" element={<AboutPage lang="en" />} />
+        <Route path="/actions/big-umbrella-program" element={<BigUmbrellaPage lang="en" />} />
+        <Route path="/actions/operation-rescue" element={<OperationRescuePage lang="en" />} />
+        <Route path="/actions/evergreen-home" element={<EvergreenHomePage lang="en" />} />
+        <Route path="/actions/support-a-mother" element={<SupportMotherPage lang="en" />} />
+        <Route path="/donate" element={<DonatePage lang="en" />} />
+
+        {/* Indonesian Pages (7) */}
+        <Route path="/in/rumah" element={<HomePage lang="id" />} />
+        <Route path="/in/tentang-kami" element={<AboutPage lang="id" />} />
+        <Route path="/in/actions/program-payung-besar" element={<BigUmbrellaPage lang="id" />} />
+        <Route path="/in/actions/aksi-penyelamatan" element={<OperationRescuePage lang="id" />} />
+        <Route path="/in/actions/rumah-evergreen" element={<EvergreenHomePage lang="id" />} />
+        <Route path="/in/actions/dukungan-kepada-ibu" element={<SupportMotherPage lang="id" />} />
+        <Route path="/in/mendonasikan" element={<DonatePage lang="id" />} />
+
+        {/* Russian Sponsorship Page (1) */}
+        <Route path="/ru/sponsorship" element={<RuSponsorshipPage />} />
+
+        {/* 404 Fallback */}
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </BrowserRouter>
+  );
 }
 
-export default App
+export default App;
