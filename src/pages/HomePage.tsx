@@ -233,7 +233,7 @@ export const HomePage: React.FC<PageLangProps> = ({ lang }) => {
       </section>
 
       {/* Join the Mission */}
-      <section className="section dark-grey">
+      <section id="join" className="section dark-grey">
         <div className="w-layout-blockcontainer container w-container">
           <div className="_50-50-grid join">
             <div className="pic _003 ak-align-stretch" role="img" aria-label="Infant cared for by Anak Kita Foundation" />

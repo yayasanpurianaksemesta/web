@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { getPageMeta } from '../../server/routes';
+import { SITE_DESCRIPTION, SITE_TITLE, getPageMeta } from '../../server/routes';
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
 
@@ -24,18 +24,16 @@ export const Layout: React.FC<LayoutProps> = ({
   useEffect(() => {
     const meta = getPageMeta(pathname);
     document.documentElement.lang = meta?.lang ?? lang;
-    if (meta?.title) {
-      document.title = meta.title;
-    }
+    document.title = meta?.title ?? SITE_TITLE;
     const descEl = document.querySelector('meta[name="description"]');
-    if (descEl && meta?.description) {
-      descEl.setAttribute('content', meta.description);
+    if (descEl) {
+      descEl.setAttribute('content', meta?.description ?? SITE_DESCRIPTION);
     }
 
     if (hash) {
       const target = document.getElementById(hash.slice(1));
       if (target) {
-        target.scrollIntoView({ behavior: 'smooth' });
+        target.scrollIntoView();
         return;
       }
     }
