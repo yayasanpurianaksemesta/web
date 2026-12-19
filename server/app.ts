@@ -1,6 +1,5 @@
-import { Hono } from 'hono';
+import { Hono, type MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
-import { serveStatic } from '@hono/node-server/serve-static';
 import { SITE_DESCRIPTION, SITE_PAGES, SITE_TITLE, getPageMeta } from './routes.ts';
 
 function escapeHtml(value: string): string {
@@ -23,15 +22,32 @@ export function injectRouteMeta(html: string, pathname: string): string {
     );
 }
 
+export function siteResponse(template: string, pathname: string): Response {
+  return new Response(injectRouteMeta(template, pathname), {
+    headers: { 'Content-Type': 'text/html; charset=UTF-8' },
+    status: getPageMeta(pathname) ? 200 : 404,
+  });
+}
+
 const invalidSubmission = 'Проверьте имя, контакт и адрес электронной почты.';
 const deliveryUnavailable = 'Не удалось отправить заявку. Попробуйте снова или напишите нам по электронной почте.';
+
+export interface SponsorshipBindings {
+  SPONSORSHIP_WEBHOOK_URL?: string;
+  SPONSORSHIP_WEBHOOK_TOKEN?: string;
+}
+
+interface AppOptions {
+  template?: string;
+  serveAssets?: MiddlewareHandler<{ Bindings: SponsorshipBindings }>;
+}
 
 function readField(body: Record<string, unknown>, key: string) {
   return typeof body[key] === 'string' ? body[key].trim() : '';
 }
 
-export function createApp({ template, clientDir }: { template?: string; clientDir?: string } = {}) {
-  const app = new Hono({ strict: false });
+export function createApp({ template, serveAssets }: AppOptions = {}) {
+  const app = new Hono<{ Bindings: SponsorshipBindings }>({ strict: false });
 
   app.get('/api/health', (c) => c.json({
     status: 'ok',
@@ -68,7 +84,7 @@ export function createApp({ template, clientDir }: { template?: string; clientDi
       return c.json({ ok: false, error: 'Необходимо согласие на передачу данных.' }, 400);
     }
 
-    const webhook = process.env.SPONSORSHIP_WEBHOOK_URL;
+    const webhook = c.env?.SPONSORSHIP_WEBHOOK_URL;
     if (!webhook) {
       return c.json({ ok: false, error: deliveryUnavailable }, 503);
     }
@@ -82,7 +98,7 @@ export function createApp({ template, clientDir }: { template?: string; clientDi
       submittedAt: new Date().toISOString(),
     };
     const headers = new Headers({ 'Content-Type': 'application/json' });
-    const token = process.env.SPONSORSHIP_WEBHOOK_TOKEN;
+    const token = c.env?.SPONSORSHIP_WEBHOOK_TOKEN;
     if (token) headers.set('Authorization', `Bearer ${token}`);
 
     try {
@@ -111,21 +127,17 @@ export function createApp({ template, clientDir }: { template?: string; clientDi
     }, 201);
   });
 
-  app.all('/api/*', (c) => c.json({ ok: false, error: 'Not found' }, 404));
+  app.on('ALL', ['/api', '/api/*'], (c) => c.json({ ok: false, error: 'Not found' }, 404));
 
-  if (clientDir) {
-    const assets = serveStatic({ root: clientDir, precompressed: true });
-    app.use('/assets/*', assets);
-    app.use('/media/*', assets);
+  if (serveAssets) {
+    app.use('/assets/*', serveAssets);
+    app.use('/media/*', serveAssets);
   }
   app.all('/assets/*', (c) => c.notFound());
   app.all('/media/*', (c) => c.notFound());
 
   if (template) {
-    app.get('*', (c) => c.html(
-      injectRouteMeta(template, c.req.path),
-      getPageMeta(c.req.path) ? 200 : 404,
-    ));
+    app.get('*', (c) => siteResponse(template, c.req.path));
   }
 
   return app;
