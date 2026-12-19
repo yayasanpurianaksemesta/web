@@ -1,4 +1,4 @@
-name: CI and deployment
+name: Cloudflare Workers CI/CD
 
 on:
   pull_request:
@@ -21,48 +21,13 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm test
-      - run: npm run build:vercel
-      - run: node scripts/smoke.mjs
+      - run: npm run build
       - run: npm run check:worker
-      - uses: actions/upload-artifact@v6
-        with:
-          name: vercel-output
-          path: .vercel/output
-          include-hidden-files: true
-          if-no-files-found: error
       - uses: actions/upload-artifact@v6
         with:
           name: worker-assets
           path: dist/client
           if-no-files-found: error
-
-  deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.VERCEL_PROJECT_ID != ''
-    needs: verify
-    runs-on: ubuntu-latest
-    environment: production
-    concurrency:
-      group: vercel-production
-      cancel-in-progress: false
-    env:
-      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
-      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-    steps:
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-      - uses: actions/download-artifact@v7
-        with:
-          name: vercel-output
-          path: .vercel/output
-      - name: Deploy verified build
-        run: |
-          test -n "$VERCEL_ORG_ID" && test -n "$VERCEL_PROJECT_ID" && test -n "$VERCEL_TOKEN" || {
-            echo "::error::Set repository variables VERCEL_ORG_ID and VERCEL_PROJECT_ID and the VERCEL_TOKEN secret."
-            exit 1
-          }
-          npx --yes vercel@69.5.1 deploy --prebuilt --prod --yes --token "$VERCEL_TOKEN"
 
   deploy-worker:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.CLOUDFLARE_ACCOUNT_ID != '' && vars.CLOUDFLARE_WORKER_NAME != ''
@@ -93,4 +58,4 @@ jobs:
             echo "::error::Set the CLOUDFLARE_API_TOKEN secret for the production environment."
             exit 1
           fi
-          npx --no-install wrangler deploy --name "$CLOUDFLARE_WORKER_NAME"
+          npm run deploy:worker -- --name "$CLOUDFLARE_WORKER_NAME"

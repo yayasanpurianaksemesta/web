@@ -1,6 +1,6 @@
 # Anak Kita Foundation website
 
-React and Vite render the English and Indonesian Foundation sites, the Russian sponsorship landing page, and three legacy donation URLs. Hono serves the production site and the API.
+React and Vite render the English and Indonesian Foundation sites, the Russian sponsorship landing page, and three legacy donation URLs. Cloudflare Workers serves the site and runs the Hono API.
 
 ## Run locally
 
@@ -34,34 +34,33 @@ Wrangler serves the built React site from `dist/client` and runs the Hono API in
 Set `SPONSORSHIP_WEBHOOK_URL` to the HTTPS endpoint that receives sponsorship inquiries for the Foundation. Set `SPONSORSHIP_WEBHOOK_TOKEN` if the receiver requires bearer authentication.
 
 - For Cloudflare, add these as Worker secrets. For local Wrangler development, use a gitignored `.dev.vars` file.
-- For Vercel, use the project environment. For the local Node server, export the variables before starting it.
+- For the local Node server, export the variables before starting it.
 
 The receiver gets a JSON POST with `id`, `name`, `contact`, `email`, `consent`, and `submittedAt`. Return a 2xx response after accepting the inquiry. When delivery is unavailable, the visitor gets an error and can use the Foundation's email link.
 
+## Deploy with Cloudflare Workers Builds
+
+The Git-connected Worker is named `web`. In **Settings → Build**, use these settings:
+
+| Setting | Value |
+| --- | --- |
+| Production branch | `main` |
+| Root directory | Repository root |
+| Build command | `npm run build` |
+| Deploy command | `npx wrangler deploy` |
+
+For a manual deployment to the same Worker, use the authorized Cloudflare account and run `npm run build && npm run deploy:worker`. Before changing the target, compare its routes and settings with `wrangler.jsonc`.
+
 ## GitHub Actions
 
-Pull requests and pushes to `main` run lint and tests, verify the Vercel bundle, and test the Worker with Wrangler. Each deployment job uses the verified build and requires its own configuration.
+Pull requests and pushes to `main` run lint, unit tests, the Vite build, and the Wrangler typecheck, dry run, and runtime smoke test.
 
-### Cloudflare Workers
-
-Set these GitHub settings to deploy from `main`:
+If GitHub Actions manages production deployments, disable automatic production deployments in Workers Builds and configure:
 
 | GitHub setting | Value |
 | --- | --- |
 | Repository variable `CLOUDFLARE_ACCOUNT_ID` | ID of the Cloudflare account to deploy to |
-| Repository variable `CLOUDFLARE_WORKER_NAME` | Name of the Worker to deploy |
+| Repository variable `CLOUDFLARE_WORKER_NAME` | `web` |
 | Secret `CLOUDFLARE_API_TOKEN` | Token scoped to the selected account with Workers Scripts Edit |
 
-Before deploying to an existing Worker, compare its current routes and settings with `wrangler.jsonc`. Manage any custom domain or routes through the configuration you use for that Worker. The repository's fallback name for local development is `yayasan-puri-anak-semesta-web`.
-
-### Vercel
-
-Set these GitHub settings to deploy from `main`:
-
-| GitHub setting | Value |
-| --- | --- |
-| Repository variable `VERCEL_ORG_ID` | Vercel team or account ID |
-| Repository variable `VERCEL_PROJECT_ID` | Vercel project ID |
-| Secret `VERCEL_TOKEN` | Token with permission to deploy the project |
-
-Run `npm run build:vercel` to generate the same artifact locally. Set the production Node.js runtime to 24.x. If the Vercel project also deploys automatically from Git, disable its automatic production deployment when GitHub Actions takes over.
+The deployment job uses the assets from the verified build.
