@@ -1,5 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { getPageMeta, normalizePathname } from '../../server/routes';
+import { FOUNDATION_EMAIL } from '../links';
 import { DonateRibbonDesktop, DonateRibbonMobile, LogoDark } from './Icons';
 
 export interface NavbarProps {
@@ -26,6 +28,7 @@ const NAV_COPY = {
     ],
     reportsHref: REPORT_EN,
     reportsLabel: 'Reports',
+    joinLabel: 'Join us',
     donatePath: '/donate',
     donateLabel: 'Donate',
     connectHeading: 'Connect with us',
@@ -45,6 +48,7 @@ const NAV_COPY = {
     ],
     reportsHref: REPORT_ID,
     reportsLabel: 'Laporan',
+    joinLabel: 'Bergabung',
     donatePath: '/in/mendonasikan',
     donateLabel: 'MENDONASIKAN',
     connectHeading: 'Connect with us',
@@ -53,8 +57,10 @@ const NAV_COPY = {
 } as const;
 
 export const Navbar: React.FC<NavbarProps> = ({ lang }) => {
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const pathname = normalizePathname(location.pathname);
   const copy = NAV_COPY[lang];
+  const alternate = getPageMeta(pathname)?.alternatePath ?? (lang === 'en' ? '/in/rumah' : '/');
   const submenuId = useId().replace(/:/g, '');
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
@@ -213,13 +219,13 @@ export const Navbar: React.FC<NavbarProps> = ({ lang }) => {
                       En
                     </span>
                     <span aria-hidden="true">/</span>
-                    <Link to="/in/rumah" className="lnglink w-inline-block" hrefLang="id">
+                    <Link to={alternate} className="lnglink w-inline-block" hrefLang="id">
                       <div>In</div>
                     </Link>
                   </>
                 ) : (
                   <>
-                    <Link to="/" className="lnglink w-inline-block" hrefLang="en">
+                    <Link to={alternate} className="lnglink w-inline-block" hrefLang="en">
                       <div>En</div>
                     </Link>
                     <span aria-hidden="true">/</span>
@@ -243,13 +249,13 @@ export const Navbar: React.FC<NavbarProps> = ({ lang }) => {
                       <>
                         <span className="mob-ln-link active">En</span>
                         <span aria-hidden="true">/</span>
-                        <Link to="/in/rumah" className="w-inline-block" onClick={() => setMobileOpen(false)}>
+                        <Link to={alternate} hrefLang="id" className="w-inline-block" onClick={() => setMobileOpen(false)}>
                           <div className="mob-ln-link">In</div>
                         </Link>
                       </>
                     ) : (
                       <>
-                        <Link to="/" className="mob-ln-link w-inline-block" onClick={() => setMobileOpen(false)}>
+                        <Link to={alternate} hrefLang="en" className="mob-ln-link w-inline-block" onClick={() => setMobileOpen(false)}>
                           <div>En</div>
                         </Link>
                         <span aria-hidden="true">/</span>
@@ -349,6 +355,15 @@ export const Navbar: React.FC<NavbarProps> = ({ lang }) => {
                 </a>
 
                 <Link
+                  to={`${copy.homePath}#join`}
+                  className="menulink onlymob w-inline-block"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  <div>{copy.joinLabel}</div>
+                  <div className="line_menu" />
+                </Link>
+
+                <Link
                   to={copy.donatePath}
                   aria-current={isCurrent(copy.donatePath) ? 'page' : undefined}
                   className={`menulink donate w-inline-block${isCurrent(copy.donatePath) ? ' w--current' : ''}`}
@@ -367,8 +382,8 @@ export const Navbar: React.FC<NavbarProps> = ({ lang }) => {
               {/* Mobile drawer footer */}
               <div className="flex vert mob">
                 <h4 className="heading">{copy.connectHeading}</h4>
-                <a href="mailto:anakkita.foundation@gmail.com" className="menulink-mob w-inline-block">
-                  <div>anakkita.foundation@gmail.com</div>
+                <a href={`mailto:${FOUNDATION_EMAIL}`} className="menulink-mob w-inline-block">
+                  <div>{FOUNDATION_EMAIL}</div>
                 </a>
                 <a
                   href="https://www.facebook.com/anakkitafoundation"

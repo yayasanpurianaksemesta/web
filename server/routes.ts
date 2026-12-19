@@ -8,10 +8,31 @@ export interface PageMeta {
   alternatePath?: string;
 }
 
+export const CHECKOUT_PAGES = [
+  {
+    path: '/checkout',
+    title: 'Donation checkout',
+    description: 'Choose a donation provider for Anak Kita Foundation.',
+    lang: 'en',
+  },
+  {
+    path: '/paypal-checkout',
+    title: 'PayPal checkout',
+    description: 'Continue to the official Anak Kita Foundation PayPal page.',
+    lang: 'en',
+  },
+  {
+    path: '/order-confirmation',
+    title: 'Donation confirmation',
+    description: 'Find out where to check your donation receipt.',
+    lang: 'en',
+  },
+] as const;
+
 export const SITE_PAGES: PageMeta[] = [
   {
     path: '/',
-    title: 'Anak Kita Fondation',
+    title: 'Anak Kita Foundation',
     description:
       'Anak Kita Foundation — a non-profit organization based in Indonesia, officially registered as Yayasan Puri Anak Semesta. We exist to rescue abandoned children and help desperate pregnant mothers.',
     lang: 'en',
@@ -130,7 +151,11 @@ export const SITE_PAGES: PageMeta[] = [
     lang: 'ru',
     alternatePath: '/',
   },
+  ...CHECKOUT_PAGES,
 ];
+
+export const SITE_TITLE = SITE_PAGES[0].title;
+export const SITE_DESCRIPTION = SITE_PAGES[0].description;
 
 export const PAGE_META_MAP = new Map<string, PageMeta>(
   SITE_PAGES.map((p) => [p.path, p]),

@@ -1,7 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Layout } from '../components/Layout';
-import { HeartIcon, WhatsAppIcon } from '../components/Icons';
+import { HeartIcon, MailIcon } from '../components/Icons';
+import { FOUNDATION_EMAIL } from '../links';
 
 export interface PageLangProps {
   lang: 'en' | 'id';
@@ -105,14 +106,12 @@ export const HomePage: React.FC<PageLangProps> = ({ lang }) => {
                   : 'If you are expecting a child, not married, lost and desperate, please contact us immediately.'}
               </p>
               <a
-                href="https://wa.me/+6282210273362"
-                target="_blank"
-                rel="noopener noreferrer"
+                href={`mailto:${FOUNDATION_EMAIL}`}
                 className="brown-wapp w-inline-block"
               >
                 <div className="text-block-4">{isId ? 'Hubungi kami' : 'Contact Us'}</div>
                 <div className="html-embed-6 w-embed">
-                  <WhatsAppIcon />
+                  <MailIcon />
                 </div>
               </a>
             </div>
@@ -233,7 +232,7 @@ export const HomePage: React.FC<PageLangProps> = ({ lang }) => {
       </section>
 
       {/* Join the Mission */}
-      <section className="section dark-grey">
+      <section id="join" className="section dark-grey">
         <div className="w-layout-blockcontainer container w-container">
           <div className="_50-50-grid join">
             <div className="pic _003 ak-align-stretch" role="img" aria-label="Infant cared for by Anak Kita Foundation" />
@@ -295,7 +294,7 @@ export const HomePage: React.FC<PageLangProps> = ({ lang }) => {
                   'If you are a business you can literally adopt an orphanage. Your company can make a direct and measurable contribution for an entire organization that provides care to underprivileged children.'
                 )}
               </p>
-              <a href="mailto:anakkita.foundation@gmail.com" className="brown w-button">
+              <a href={`mailto:${FOUNDATION_EMAIL}`} className="brown w-button">
                 {isId ? 'Hubungi Kami' : 'Contact Us'}
               </a>
             </div>

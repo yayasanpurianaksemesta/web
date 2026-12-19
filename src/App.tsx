@@ -1,4 +1,5 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { CHECKOUT_PAGES } from '../server/routes';
 import { HomePage } from './pages/HomePage';
 import { AboutPage } from './pages/AboutPage';
 import { BigUmbrellaPage } from './pages/BigUmbrellaPage';
@@ -8,6 +9,7 @@ import { SupportMotherPage } from './pages/SupportMotherPage';
 import { DonatePage } from './pages/DonatePage';
 import { RuSponsorshipPage } from './pages/RuSponsorshipPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { CheckoutPage } from './pages/CheckoutPage';
 
 export function App() {
   return (
@@ -33,6 +35,10 @@ export function App() {
 
         {/* Russian Sponsorship Page (1) */}
         <Route path="/ru/sponsorship" element={<RuSponsorshipPage />} />
+
+        {CHECKOUT_PAGES.map(({ path }) => (
+          <Route key={path} path={path} element={<CheckoutPage path={path} />} />
+        ))}
 
         {/* 404 Fallback */}
         <Route path="*" element={<NotFoundPage />} />

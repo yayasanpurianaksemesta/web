@@ -1,21 +1,9 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { serveStatic } from '@hono/node-server/serve-static';
-import { SITE_PAGES, getPageMeta, normalizePathname } from './routes.ts';
+import { SITE_DESCRIPTION, SITE_PAGES, SITE_TITLE, getPageMeta } from './routes.ts';
 
-interface SponsorshipInquiry {
-  id: string;
-  name: string;
-  contact: string;
-  email: string;
-  consent: boolean;
-  submittedAt: string;
-}
-
-const sponsorshipInquiries: SponsorshipInquiry[] = [];
-
-function escapeHtmlAttr(value: string): string {
+function escapeHtml(value: string): string {
   return value
     .replaceAll('&', '&amp;')
     .replaceAll('"', '&quot;')
@@ -25,126 +13,120 @@ function escapeHtmlAttr(value: string): string {
 
 export function injectRouteMeta(html: string, pathname: string): string {
   const meta = getPageMeta(pathname);
-  const lang = meta?.lang ?? 'en';
-  const title = meta?.title ?? 'Anak Kita Foundation';
-  const description =
-    meta?.description ??
-    'Anak Kita Foundation — Yayasan Puri Anak Semesta. Rescuing abandoned children and supporting desperate pregnant mothers in Indonesia.';
 
   return html
-    .replace(/<html\s+lang="[^"]*"/i, `<html lang="${escapeHtmlAttr(lang)}"`)
-    .replace(/<title>[^<]*<\/title>/i, `<title>${escapeHtmlAttr(title)}</title>`)
+    .replace(/<html\s+lang="[^"]*"/i, () => `<html lang="${meta?.lang ?? 'en'}"`)
+    .replace(/<title>[^<]*<\/title>/i, () => `<title>${escapeHtml(meta?.title ?? SITE_TITLE)}</title>`)
     .replace(
       /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i,
-      `<meta name="description" content="${escapeHtmlAttr(description)}" />`,
+      () => `<meta name="description" content="${escapeHtml(meta?.description ?? SITE_DESCRIPTION)}" />`,
     );
 }
 
-export function createApp() {
-  const app = new Hono();
+const invalidSubmission = 'Проверьте имя, контакт и адрес электронной почты.';
+const deliveryUnavailable = 'Не удалось отправить заявку. Попробуйте снова или напишите нам по электронной почте.';
 
-  // Health check endpoint
-  app.get('/api/health', (c) => {
-    return c.json({
-      status: 'ok',
-      service: 'anak-kita-foundation-web',
-      totalPages: SITE_PAGES.length,
-      timestamp: new Date().toISOString(),
-    });
-  });
+function readField(body: Record<string, unknown>, key: string) {
+  return typeof body[key] === 'string' ? body[key].trim() : '';
+}
 
-  // Full site page directory API
-  app.get('/api/pages', (c) => {
-    return c.json({
-      total: SITE_PAGES.length,
-      pages: SITE_PAGES,
-    });
-  });
+export function createApp({ template, clientDir }: { template?: string; clientDir?: string } = {}) {
+  const app = new Hono({ strict: false });
 
-  // Partnership / sponsorship form endpoint (used by /ru/sponsorship)
-  app.post('/api/sponsorship', async (c) => {
+  app.get('/api/health', (c) => c.json({
+    status: 'ok',
+    service: 'anak-kita-foundation-web',
+    totalPages: SITE_PAGES.length,
+    timestamp: new Date().toISOString(),
+  }));
+
+  app.get('/api/pages', (c) => c.json({ total: SITE_PAGES.length, pages: SITE_PAGES }));
+
+  app.post('/api/sponsorship', bodyLimit({
+    maxSize: 4096,
+    onError: (c) => c.json({ ok: false, error: invalidSubmission }, 413),
+  }), async (c) => {
+    let input: unknown;
     try {
-      const body = await c.req.json<{
-        name?: string;
-        contact?: string;
-        email?: string;
-        consent?: boolean;
-      }>();
-
-      const name = (body.name ?? '').trim();
-      const contact = (body.contact ?? '').trim();
-      const email = (body.email ?? '').trim();
-      const consent = Boolean(body.consent);
-
-      if (!name || !contact || !email) {
-        return c.json(
-          {
-            ok: false,
-            error: 'Пожалуйста, заполните все обязательные поля.',
-          },
-          400,
-        );
-      }
-
-      if (!consent) {
-        return c.json(
-          {
-            ok: false,
-            error: 'Необходимо согласие на передачу данных.',
-          },
-          400,
-        );
-      }
-
-      const inquiry: SponsorshipInquiry = {
-        id: crypto.randomUUID(),
-        name,
-        contact,
-        email,
-        consent,
-        submittedAt: new Date().toISOString(),
-      };
-      sponsorshipInquiries.push(inquiry);
-
-      return c.json(
-        {
-          ok: true,
-          id: inquiry.id,
-          message: 'Благодарим за проявленный интерес. Мы свяжемся с вами в ближайшее время.',
-        },
-        201,
-      );
+      input = await c.req.json();
     } catch {
-      return c.json(
-        {
-          ok: false,
-          error: 'Кажется, что-то пошло не так. Пожалуйста, заполните форму еще раз.',
-        },
-        400,
-      );
+      return c.json({ ok: false, error: invalidSubmission }, 400);
     }
+    if (!input || typeof input !== 'object' || Array.isArray(input)) {
+      return c.json({ ok: false, error: invalidSubmission }, 400);
+    }
+
+    const body = input as Record<string, unknown>;
+    const name = readField(body, 'name');
+    const contact = readField(body, 'contact');
+    const email = readField(body, 'email');
+    if (!name || !contact || name.length > 256 || contact.length > 256 ||
+        email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return c.json({ ok: false, error: invalidSubmission }, 400);
+    }
+    if (body.consent !== true) {
+      return c.json({ ok: false, error: 'Необходимо согласие на передачу данных.' }, 400);
+    }
+
+    const webhook = process.env.SPONSORSHIP_WEBHOOK_URL;
+    if (!webhook) {
+      return c.json({ ok: false, error: deliveryUnavailable }, 503);
+    }
+
+    const inquiry = {
+      id: crypto.randomUUID(),
+      name,
+      contact,
+      email,
+      consent: true,
+      submittedAt: new Date().toISOString(),
+    };
+    const headers = new Headers({ 'Content-Type': 'application/json' });
+    const token = process.env.SPONSORSHIP_WEBHOOK_TOKEN;
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+
+    try {
+      const destination = new URL(webhook);
+      if (destination.protocol !== 'https:') {
+        return c.json({ ok: false, error: deliveryUnavailable }, 503);
+      }
+      const response = await fetch(destination, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(inquiry),
+        redirect: 'error',
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!response.ok) {
+        return c.json({ ok: false, error: deliveryUnavailable }, 502);
+      }
+    } catch {
+      return c.json({ ok: false, error: deliveryUnavailable }, 502);
+    }
+
+    return c.json({
+      ok: true,
+      id: inquiry.id,
+      message: 'Благодарим за проявленный интерес. Мы свяжемся с вами в ближайшее время.',
+    }, 201);
   });
 
-  // Production static assets & SPA/SSR HTML delivery
-  const clientDir = path.resolve(process.cwd(), 'dist/client');
-  const isProd = process.env.NODE_ENV === 'production' || fs.existsSync(path.join(clientDir, 'index.html'));
+  app.all('/api/*', (c) => c.json({ ok: false, error: 'Not found' }, 404));
 
-  if (isProd && fs.existsSync(clientDir)) {
-    app.use('/assets/*', serveStatic({ root: './dist/client' }));
-    app.use('/media/*', serveStatic({ root: './dist/client' }));
-    app.use('/vite.svg', serveStatic({ root: './dist/client' }));
+  if (clientDir) {
+    const assets = serveStatic({ root: clientDir, precompressed: true });
+    app.use('/assets/*', assets);
+    app.use('/media/*', assets);
+  }
+  app.all('/assets/*', (c) => c.notFound());
+  app.all('/media/*', (c) => c.notFound());
 
-    app.get('*', (c) => {
-      const indexPath = path.join(clientDir, 'index.html');
-      const template = fs.readFileSync(indexPath, 'utf-8');
-      const reqPath = normalizePathname(c.req.path);
-      const isKnownRoute = Boolean(getPageMeta(reqPath));
-      const html = injectRouteMeta(template, reqPath);
-      return c.html(html, isKnownRoute ? 200 : 404);
-    });
+  if (template) {
+    app.get('*', (c) => c.html(
+      injectRouteMeta(template, c.req.path),
+      getPageMeta(c.req.path) ? 200 : 404,
+    ));
   }
 
   return app;
 }
-
-export const app = createApp();

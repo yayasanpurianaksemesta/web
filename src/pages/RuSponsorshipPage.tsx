@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Layout } from '../components/Layout';
 import { ArrowLeftIcon, ArrowRightIcon } from '../components/Icons';
+import { FOUNDATION_EMAIL } from '../links';
 
 export const RuSponsorshipPage: React.FC = () => {
   const yellowCarouselRef = useRef<HTMLDivElement | null>(null);
@@ -9,7 +10,7 @@ export const RuSponsorshipPage: React.FC = () => {
   const [name, setName] = useState('');
   const [contact, setContact] = useState('');
   const [email, setEmail] = useState('');
-  const [consent, setConsent] = useState(true);
+  const [consent, setConsent] = useState(false);
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -42,6 +43,7 @@ export const RuSponsorshipPage: React.FC = () => {
       setName('');
       setContact('');
       setEmail('');
+      setConsent(false);
     } catch {
       setStatus('error');
       setErrorMessage('Кажется, что-то пошло не так. Пожалуйста, заполните форму еще раз.');
@@ -621,16 +623,12 @@ export const RuSponsorshipPage: React.FC = () => {
                       onChange={(e) => setConsent(e.target.checked)}
                     />
                     <span className="checkbox-label w-form-label">
-                      Согласие на передачу данных
+                      Я согласен на передачу моих контактных данных фонду для ответа на заявку.
                     </span>
                   </label>
 
-                  <a
-                    href="#terms"
-                    className="link spase"
-                    onClick={(e) => e.preventDefault()}
-                  >
-                    Правила использования
+                  <a href={`mailto:${FOUNDATION_EMAIL}`} className="link spase">
+                    Написать в фонд
                   </a>
 
                   <button

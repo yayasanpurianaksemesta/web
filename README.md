@@ -1,21 +1,39 @@
-# React + TypeScript + Vite
+# Anak Kita Foundation website
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React and Vite render the English and Indonesian Foundation sites, the Russian sponsorship landing page, and three legacy donation URLs. Hono serves the production site and the API.
 
-While this project uses React, Vite supports many popular JS frameworks. [See all the supported frameworks](https://vitejs.dev/guide/#scaffolding-your-first-vite-project).
+## Run locally
 
-## Deploy Your Own
+Use Node.js 24 and npm.
 
-Deploy your own Vite project with Vercel.
-
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/vercel/examples/tree/main/framework-boilerplates/vite-react&template=vite-react)
-
-_Live Example: https://vite-react-example.vercel.app_
-
-### Deploying From Your Terminal
-
-You can deploy your new Vite project with a single command from your terminal using [Vercel CLI](https://vercel.com/download):
-
-```shell
-$ vercel
+```sh
+npm ci
+npm run dev
 ```
+
+Vite serves the site and sends API requests to Hono. To run the production server locally:
+
+```sh
+npm run build
+npm start
+```
+
+The Hono server listens on port 3000 by default. Set `PORT` to change it.
+
+## Sponsorship inquiries
+
+Set `SPONSORSHIP_WEBHOOK_URL` to the HTTPS endpoint that receives sponsorship inquiries for the Foundation. Set `SPONSORSHIP_WEBHOOK_TOKEN` if the receiver requires bearer authentication. On Vercel, configure both in the project environment. For local use, export the variables before starting the server.
+
+The receiver gets a JSON POST with `id`, `name`, `contact`, `email`, `consent`, and `submittedAt`. Return a 2xx response after accepting the inquiry. When delivery is unavailable, the visitor gets an error and can use the Foundation's email link.
+
+## GitHub Actions and Vercel
+
+The workflow runs lint, tests, and a route check against the bundled production function. Pull requests and pushes to `main` produce a Vercel build artifact. Production deployment uses the verified artifact on `main` when the repository has these settings:
+
+| GitHub setting | Value |
+| --- | --- |
+| Repository variable `VERCEL_ORG_ID` | Vercel team or account ID |
+| Repository variable `VERCEL_PROJECT_ID` | Vercel project ID |
+| Secret `VERCEL_TOKEN` | Token with permission to deploy the project |
+
+Run `npm run build:vercel` to generate the same artifact locally. Set the production Node.js runtime to 24.x. If the Vercel project also deploys automatically from Git, disable its automatic production deployment when GitHub Actions takes over.

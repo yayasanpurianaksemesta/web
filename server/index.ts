@@ -1,14 +1,14 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
-import { app } from './app.ts';
+import { createApp } from './app.ts';
 
+const client = new URL('../dist/client/', import.meta.url);
+const template = readFileSync(new URL('index.html', client), 'utf8');
+const app = createApp({ template, clientDir: fileURLToPath(client) });
 const port = Number(process.env.PORT ?? 3000);
 
 serve(
-  {
-    fetch: app.fetch,
-    port,
-  },
-  (info) => {
-    console.log(`Anak Kita Foundation (Hono + React) listening on http://localhost:${info.port}`);
-  },
+  { fetch: app.fetch, port, hostname: '0.0.0.0' },
+  ({ port }) => console.log(`Anak Kita Foundation listening on port ${port}`),
 );

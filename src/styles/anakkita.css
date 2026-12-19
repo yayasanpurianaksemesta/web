@@ -6717,6 +6717,11 @@ label {
   color: #1f2630;
 }
 
+.ak-copy-result:not(:empty) {
+  display: block;
+  font-size: 0.875rem;
+}
+
 /* Russian Sponsorship Horizontal Carousels */
 .ak-carousel-viewport {
   overflow-x: auto;
@@ -6768,8 +6773,7 @@ label {
   border: 0;
 }
 
-/* 404 Page */
-.ak-notfound {
+.ak-status-page {
   min-height: 60vh;
   background-color: #1f2630;
   color: #fff;
@@ -6779,6 +6783,19 @@ label {
   justify-content: center;
   text-align: center;
   padding: 80px 24px;
+}
+
+.ak-status-message {
+  max-width: 480px;
+  margin-bottom: 32px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.ak-status-actions {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: center;
 }
 
 @media (prefers-reduced-motion: reduce) {

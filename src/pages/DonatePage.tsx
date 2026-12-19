@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Layout } from '../components/Layout';
 import { HeartIcon } from '../components/Icons';
+import { PAYPAL_DONATION_URL } from '../links';
 import type { PageLangProps } from './HomePage';
 
 const BANK_ACCOUNT = '0248-01-009848-56-6';
@@ -8,17 +9,24 @@ const USDT_ADDRESS = 'TUnUB5iGoo6BaTbjEViKqsqR1HrCuSJj4t';
 
 export const DonatePage: React.FC<PageLangProps> = ({ lang }) => {
   const isId = lang === 'id';
-  const [copiedKey, setCopiedKey] = useState<'bank' | 'crypto' | null>(null);
+  const [copyResult, setCopyResult] = useState<{
+    key: 'bank' | 'crypto';
+    copied: boolean;
+  } | null>(null);
 
   const handleCopy = async (key: 'bank' | 'crypto', value: string) => {
     try {
       await navigator.clipboard.writeText(value);
-      setCopiedKey(key);
-      window.setTimeout(() => setCopiedKey(null), 2200);
+      setCopyResult({ key, copied: true });
     } catch {
-      // Ignore if clipboard permission is unavailable
+      setCopyResult({ key, copied: false });
     }
   };
+
+  const copyLabel = isId ? 'Salin' : 'Copy';
+  const copyMessage = copyResult?.copied
+    ? (isId ? 'Disalin ke papan klip.' : 'Copied to clipboard.')
+    : (isId ? 'Pilih dan salin teks secara manual.' : 'Select and copy the text manually.');
 
   return (
     <Layout lang={lang} footerLineup={!isId}>
@@ -86,7 +94,7 @@ export const DonatePage: React.FC<PageLangProps> = ({ lang }) => {
                 )}
               </div>
               <a
-                href="https://paypal.me/anakkitafoundation"
+                href={PAYPAL_DONATION_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="rbut ppl w-button"
@@ -152,8 +160,11 @@ export const DonatePage: React.FC<PageLangProps> = ({ lang }) => {
                   className="ak-copy-btn"
                   onClick={() => void handleCopy('bank', BANK_ACCOUNT)}
                 >
-                  {copiedKey === 'bank' ? (isId ? 'Tersalin' : 'Copied') : isId ? 'Salin' : 'Copy'}
+                  {copyLabel}
                 </button>
+                <span className="ak-copy-result" role="status">
+                  {copyResult?.key === 'bank' && copyMessage}
+                </span>
                 <br />
                 SWIFT CODE: BRINIDJA
               </p>
@@ -170,8 +181,11 @@ export const DonatePage: React.FC<PageLangProps> = ({ lang }) => {
                   className="ak-copy-btn"
                   onClick={() => void handleCopy('crypto', USDT_ADDRESS)}
                 >
-                  {copiedKey === 'crypto' ? (isId ? 'Tersalin' : 'Copied') : isId ? 'Salin' : 'Copy'}
+                  {copyLabel}
                 </button>
+                <span className="ak-copy-result" role="status">
+                  {copyResult?.key === 'crypto' && copyMessage}
+                </span>
               </p>
 
               <div className="_w-line ivs" />
