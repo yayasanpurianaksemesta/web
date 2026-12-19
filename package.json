@@ -10,7 +10,10 @@
     "lint": "eslint .",
     "preview": "npm start",
     "test": "node --test server/*.test.ts",
-    "build:vercel": "npm run build && node scripts/build-vercel.mjs"
+    "build:vercel": "npm run build && node scripts/build-vercel.mjs",
+    "dev:worker": "npm run build && wrangler dev --local",
+    "typecheck:worker": "wrangler types dist/worker-configuration.d.ts && tsc -p tsconfig.worker.json",
+    "check:worker": "npm run typecheck:worker && wrangler deploy --dry-run --outdir dist/worker && node scripts/smoke-worker.mjs"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.13",
@@ -33,7 +36,8 @@
     "globals": "^15.9.0",
     "typescript": "^5.5.3",
     "typescript-eslint": "^8.0.1",
-    "vite": "^6.4.6"
+    "vite": "^6.4.6",
+    "wrangler": "4.176.0"
   },
   "engines": {
     "node": "24.x"

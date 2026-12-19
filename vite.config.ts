@@ -2,9 +2,11 @@ import { getRequestListener } from '@hono/node-server';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 import { createApp, injectRouteMeta } from './server/app.ts';
+import { getNodeBindings } from './server/node-bindings.ts';
 
 function honoDevMiddleware(): Plugin {
-  const api = getRequestListener(createApp().fetch);
+  const app = createApp();
+  const api = getRequestListener((request) => app.fetch(request, getNodeBindings()));
 
   return {
     name: 'hono-dev-middleware',
