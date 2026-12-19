@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { getPageMeta, normalizePathname } from '../../server/routes';
+import { FOUNDATION_EMAIL } from '../links';
 import { DonateRibbonDesktop, DonateRibbonMobile, LogoDark } from './Icons';
 
 export interface NavbarProps {
@@ -381,8 +382,8 @@ export const Navbar: React.FC<NavbarProps> = ({ lang }) => {
               {/* Mobile drawer footer */}
               <div className="flex vert mob">
                 <h4 className="heading">{copy.connectHeading}</h4>
-                <a href="mailto:anakkita.foundation@gmail.com" className="menulink-mob w-inline-block">
-                  <div>anakkita.foundation@gmail.com</div>
+                <a href={`mailto:${FOUNDATION_EMAIL}`} className="menulink-mob w-inline-block">
+                  <div>{FOUNDATION_EMAIL}</div>
                 </a>
                 <a
                   href="https://www.facebook.com/anakkitafoundation"

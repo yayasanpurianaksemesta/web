@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Layout } from '../components/Layout';
+import { FOUNDATION_EMAIL } from '../links';
 import type { PageLangProps } from './HomePage';
 
 export const BigUmbrellaPage: React.FC<PageLangProps> = ({ lang }) => {
@@ -209,7 +210,7 @@ export const BigUmbrellaPage: React.FC<PageLangProps> = ({ lang }) => {
                     </p>
                   )}
                   <a
-                    href="mailto:anakkita.foundation@gmail.com"
+                    href={`mailto:${FOUNDATION_EMAIL}`}
                     className="brown w-button ak-place-end-start"
                   >
                     {isId ? 'Hubungi kami' : 'Contact us'}
